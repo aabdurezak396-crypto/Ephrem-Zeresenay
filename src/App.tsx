@@ -7,8 +7,10 @@ import {
   copyToClipboard,
   downloadVCard,
   getMailtoUrl,
+  getSocialLaunchTarget,
   getSocialUrl,
   getTelUrl,
+  isAndroidDevice,
 } from './utils/contact';
 
 function useInteractiveGlow(touchResetMs = 750) {
@@ -65,6 +67,7 @@ function useInteractiveGlow(touchResetMs = 750) {
 
 export default function App() {
   const [toast, setToast] = useState<string | null>(null);
+  const [isAndroid] = useState(() => isAndroidDevice());
   const toastTimerRef = useRef<number | null>(null);
   const nameGlow = useInteractiveGlow();
   const badgeGlow = useInteractiveGlow();
@@ -303,13 +306,17 @@ export default function App() {
           aria-label="Social Media Links"
         >
           {PROFILE.socials.map((item) => {
-            const url = getSocialUrl(item.id, item.value);
+            const { href, openInNewTab } = getSocialLaunchTarget(
+              item.id,
+              item.value,
+              isAndroid,
+            );
             return (
               <a
                 key={item.id}
-                href={url || `#${item.id}`}
-                target={url ? '_blank' : undefined}
-                rel={url ? 'noopener noreferrer' : undefined}
+                href={href || `#${item.id}`}
+                target={href && openInNewTab ? '_blank' : undefined}
+                rel={href && openInNewTab ? 'noopener noreferrer' : undefined}
                 onClick={(e) => handleSocialClick(e, item)}
                 className="glass-card-btn group w-full h-[62px] px-3.5 rounded-2xl flex items-center justify-between gap-3 text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8]"
               >

@@ -29,6 +29,55 @@ export function getSocialUrl(id: SocialId, value: string): string {
   }
 }
 
+const ANDROID_APP_PACKAGES: Partial<Record<SocialId, string>> = {
+  instagram: 'com.instagram.android',
+  tiktok: 'com.zhiliaoapp.musically',
+};
+
+export function isAndroidDevice(userAgent?: string): boolean {
+  const ua =
+    userAgent ?? (typeof navigator !== 'undefined' ? navigator.userAgent : '');
+  return /android/i.test(ua);
+}
+
+export function getAndroidIntentUrl(id: SocialId, webUrl: string): string | null {
+  const pkg = ANDROID_APP_PACKAGES[id];
+  if (!pkg || !webUrl) return null;
+
+  try {
+    const parsed = new URL(webUrl);
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+      return null;
+    }
+    const scheme = parsed.protocol.replace(':', '');
+    const targetPath = `${parsed.host}${parsed.pathname}${parsed.search}${parsed.hash}`;
+    const fallbackUrl = encodeURIComponent(webUrl);
+    return `intent://${targetPath}#Intent;scheme=${scheme};package=${pkg};S.browser_fallback_url=${fallbackUrl};end`;
+  } catch {
+    return null;
+  }
+}
+
+export function getSocialLaunchTarget(
+  id: SocialId,
+  value: string,
+  useAndroidIntent = isAndroidDevice(),
+): { href: string; webUrl: string; openInNewTab: boolean } {
+  const webUrl = getSocialUrl(id, value);
+  if (!webUrl) {
+    return { href: '', webUrl: '', openInNewTab: false };
+  }
+
+  if (useAndroidIntent) {
+    const intentUrl = getAndroidIntentUrl(id, webUrl);
+    if (intentUrl) {
+      return { href: intentUrl, webUrl, openInNewTab: false };
+    }
+  }
+
+  return { href: webUrl, webUrl, openInNewTab: true };
+}
+
 export function getTelUrl(phone: string): string {
   const cleaned = phone.replace(/[^\d+]/g, '');
   return cleaned ? `tel:${cleaned}` : '';
